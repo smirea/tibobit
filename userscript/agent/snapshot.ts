@@ -2,6 +2,7 @@ import type { GameLink } from "../link/game-link";
 import { inRun, modeScreen, pauseMenuOpen } from "../link/screen";
 import type { CommandStatus } from "../../protocol/commands";
 import type { Forecast, Snapshot } from "../../protocol/snapshot";
+import { plain } from "./encyclopedia";
 import { reflect } from "./reflect";
 import { surroundings } from "./surroundings";
 
@@ -22,13 +23,6 @@ function gameStorage(): Record<string, unknown> {
   } catch {}
   return out;
 }
-
-const json = (v: unknown): Record<string, unknown> =>
-  JSON.parse(
-    JSON.stringify(v, (_k, x: unknown) =>
-      x instanceof Map ? Object.fromEntries(x) : x instanceof Set ? [...x] : x,
-    ),
-  ) as Record<string, unknown>;
 
 /** `seconds` is how far the surroundings look ahead: the forecast's horizon. */
 export function snapshot(
@@ -58,7 +52,7 @@ export function snapshot(
   return {
     capturedAt: Date.now(),
     screen,
-    ...(reflection === undefined ? {} : { game: reflection, gameEvents: link.events.map(json) }),
+    ...(reflection === undefined ? {} : { game: reflection, gameEvents: link.events.map(plain) as Record<string, unknown>[] }),
     ...(reflection === undefined || !playing
       ? {}
       : {

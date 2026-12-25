@@ -23,8 +23,7 @@ export const css = `
 .tbh-fsd-block:hover { border-color: var(--violet); background: rgba(201,160,255,.09); }
 .tbh-fsd-block[hidden] { display: none; }
 .tbh-fsd-block-head { display: flex; align-items: baseline; gap: 6px; }
-.tbh-fsd-block-head b { color: var(--violet); }
-.tbh-fsd-block-head b { flex: none; white-space: nowrap; }
+.tbh-fsd-block-head b { color: var(--violet); flex: none; white-space: nowrap; }
 .tbh-fsd-block-count { margin-left: auto; font-size: 10.5px; font-weight: 800; color: var(--gold); }
 .tbh-fsd-block-used { border-color: rgba(255,211,107,.45); }
 .tbh-fsd-block-about { color: var(--muted); font-size: 10.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

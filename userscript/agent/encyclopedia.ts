@@ -1,7 +1,7 @@
 import type { GameLink } from "../link/game-link";
 import type { Encyclopedia } from "../../protocol/snapshot";
 
-function plain(value: unknown): unknown {
+export function plain(value: unknown): unknown {
   return JSON.parse(
     JSON.stringify(value, (_k, v: unknown) =>
       v instanceof Map ? Object.fromEntries(v) : v instanceof Set ? [...v] : v,

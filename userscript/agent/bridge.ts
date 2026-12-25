@@ -80,17 +80,10 @@ function refusal(r: GmResponse, origin: string): string {
 }
 
 function post(origin: string, path: string, body: unknown): Promise<boolean> {
-  return new Promise((resolve) =>
-    GM_xmlhttpRequest({
-      method: "POST",
-      url: `${origin}${path}`,
-      data: typeof body === "string" ? body : JSON.stringify(body),
-      headers: { "content-type": "application/json" },
-      timeout: 5000,
-      onload: (r) => resolve(r.status < 300),
-      onerror: () => resolve(false),
-      ontimeout: () => resolve(false),
-    }),
+  const data = typeof body === "string" ? body : JSON.stringify(body);
+  return gmCall("POST", `${origin}${path}`, data, 5000).then(
+    () => true,
+    () => false,
   );
 }
 
@@ -113,7 +106,12 @@ function buildCode(origin: string, prompt: string): Promise<string> {
   );
 }
 
-function gmCall(method: "GET" | "POST", url: string, body?: string): Promise<string> {
+function gmCall(
+  method: "GET" | "POST",
+  url: string,
+  body?: string,
+  timeout = CHECKPOINT_TIMEOUT_MS,
+): Promise<string> {
   return new Promise((resolve, reject) =>
     GM_xmlhttpRequest({
       method,
@@ -121,7 +119,7 @@ function gmCall(method: "GET" | "POST", url: string, body?: string): Promise<str
       ...(body === undefined
         ? {}
         : { data: body, headers: { "content-type": "application/json" } }),
-      timeout: CHECKPOINT_TIMEOUT_MS,
+      timeout,
       onload: (r) => {
         const text = r.responseText ?? String(r.response ?? "");
         if (r.status < 300) resolve(text);

@@ -709,7 +709,6 @@
     } catch {}
     return out;
   }
-  var json = (v) => JSON.parse(JSON.stringify(v, (_k, x) => x instanceof Map ? Object.fromEntries(x) : x instanceof Set ? [...x] : x));
   function snapshot(link, commands, forecast, seconds) {
     link.noteRunLink();
     const game = link.game;
@@ -722,7 +721,7 @@
     return {
       capturedAt: Date.now(),
       screen,
-      ...reflection === undefined ? {} : { game: reflection, gameEvents: link.events.map(json) },
+      ...reflection === undefined ? {} : { game: reflection, gameEvents: link.events.map(plain) },
       ...reflection === undefined || !playing ? {} : {
         surroundings: surroundings(link, game.state, seconds, {
           enemies: reflection.enemies ?? [],
@@ -1202,16 +1201,8 @@ Goal: {{goal}}.
     return `the agent server on ${origin} refused the connection (${r.status})`;
   }
   function post(origin, path, body) {
-    return new Promise((resolve) => GM_xmlhttpRequest({
-      method: "POST",
-      url: `${origin}${path}`,
-      data: typeof body === "string" ? body : JSON.stringify(body),
-      headers: { "content-type": "application/json" },
-      timeout: 5000,
-      onload: (r) => resolve(r.status < 300),
-      onerror: () => resolve(false),
-      ontimeout: () => resolve(false)
-    }));
+    const data = typeof body === "string" ? body : JSON.stringify(body);
+    return gmCall("POST", `${origin}${path}`, data, 5000).then(() => true, () => false);
   }
   function buildCode(origin, prompt) {
     return new Promise((resolve, reject) => GM_xmlhttpRequest({
@@ -1229,12 +1220,12 @@ Goal: {{goal}}.
       ontimeout: () => reject(new Error("the builder took more than 10 minutes"))
     }));
   }
-  function gmCall(method, url, body) {
+  function gmCall(method, url, body, timeout = CHECKPOINT_TIMEOUT_MS) {
     return new Promise((resolve, reject) => GM_xmlhttpRequest({
       method,
       url,
       ...body === undefined ? {} : { data: body, headers: { "content-type": "application/json" } },
-      timeout: CHECKPOINT_TIMEOUT_MS,
+      timeout,
       onload: (r) => {
         const text = r.responseText ?? String(r.response ?? "");
         if (r.status < 300)
@@ -1869,7 +1860,7 @@ Goal: {{goal}}.
     decode(data, game) {
       const { byPath } = this.sharedObjects(game.state);
       this.learnClasses(game.state);
-      const needed = new Set(data.nodes.flatMap((n) => ("P" in n) && n.P !== undefined ? [n.P] : []));
+      const needed = new Set(data.nodes.flatMap((n) => "P" in n && n.P !== undefined ? [n.P] : []));
       if ([...needed].some((k) => !this.classes.has(k)))
         this.warmUp(game);
       const missing = [...needed].filter((k) => !this.classes.has(k));
@@ -3799,8 +3790,7 @@ Goal: {{goal}}.
 .tbh-fsd-block:hover { border-color: var(--violet); background: rgba(201,160,255,.09); }
 .tbh-fsd-block[hidden] { display: none; }
 .tbh-fsd-block-head { display: flex; align-items: baseline; gap: 6px; }
-.tbh-fsd-block-head b { color: var(--violet); }
-.tbh-fsd-block-head b { flex: none; white-space: nowrap; }
+.tbh-fsd-block-head b { color: var(--violet); flex: none; white-space: nowrap; }
 .tbh-fsd-block-count { margin-left: auto; font-size: 10.5px; font-weight: 800; color: var(--gold); }
 .tbh-fsd-block-used { border-color: rgba(255,211,107,.45); }
 .tbh-fsd-block-about { color: var(--muted); font-size: 10.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -3891,8 +3881,7 @@ Goal: {{goal}}.
 .tbh-code-string { color: #ffd36b; }
 .tbh-code-number { color: #ff9f7a; }
 .tbh-code-comment { color: #8d7c5c; font-style: italic; }
-.tbh-code-field { border-bottom: 1px dotted rgba(127,214,255,.6); cursor: help; }
-.tbh-code-declared { border-bottom: 1px dotted rgba(127,214,255,.6); cursor: help; }
+.tbh-code-field, .tbh-code-declared { border-bottom: 1px dotted rgba(127,214,255,.6); cursor: help; }
 .tbh-code-field:hover, .tbh-code-declared:hover { background: rgba(127,214,255,.16); }
 .tbh-code-compact { padding: 4px 0; font-size: 9.5px; line-height: 1.4; border: 0; background: transparent; overflow: hidden; }
 .tbh-code-compact .tbh-code-line { padding: 0 6px; border-left-width: 2px; }
