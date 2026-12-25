@@ -12,14 +12,11 @@ export let piloted = false;
 
 let chatQueue = Promise.resolve();
 
-/**
- * A line for the panel's chat, shown while the bot has the wheel. Never awaited, so the chat cannot
- * slow a step, but sent in order, so a late streamed update never overwrites a final message.
- */
-export function say(line: ChatLine) {
-  const body = JSON.stringify(line);
+/** Never awaited, so the panel cannot slow a step, but sent in order, so a late streamed update never overwrites a final message. */
+function post(route: string, payload: unknown) {
+  const body = JSON.stringify(payload);
   chatQueue = chatQueue.then(() =>
-    fetch(`${SERVER}/pilot/say`, {
+    fetch(`${SERVER}${route}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body,
@@ -28,6 +25,11 @@ export function say(line: ChatLine) {
       () => undefined,
     ),
   );
+}
+
+/** A line for the panel's chat, shown while the bot has the wheel. */
+export function say(line: ChatLine) {
+  post("/pilot/say", line);
 }
 
 // A restarting agent server is ridden out instead of losing the run.
@@ -66,17 +68,7 @@ export function followPanel(sent: Drive | undefined) {
   piloted = sent !== undefined;
 }
 
-/** The game as the function reads it and the action it returned, for the panel. Never awaited, like `say`. */
+/** The game as the function reads it and the action it returned, for the panel. */
 export function showState(preview: StatePreview) {
-  const body = JSON.stringify(preview);
-  chatQueue = chatQueue.then(() =>
-    fetch(`${SERVER}/pilot/state`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body,
-    }).then(
-      () => undefined,
-      () => undefined,
-    ),
-  );
+  post("/pilot/state", preview);
 }

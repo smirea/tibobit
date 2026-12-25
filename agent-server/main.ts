@@ -227,15 +227,9 @@ const server = Bun.serve<{ raw: string[] }>({
           );
           return new Response(null, { status: 204 });
         case "GET /state": {
-          let raw: string[];
-          try {
-            raw = parseRaw(url.searchParams.get("raw"));
-          } catch (e) {
-            return errorResponse(e, 400);
-          }
           let s;
           try {
-            s = state(raw);
+            s = state(parseRaw(url.searchParams.get("raw")));
           } catch (e) {
             return errorResponse(e, 400);
           }

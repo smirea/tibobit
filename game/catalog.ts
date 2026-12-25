@@ -116,6 +116,18 @@ export function readLoadout(state: GameState): Loadout {
 
 type PartState = "done" | "leveling" | "missing";
 
+export function loadoutOf(
+  weapons: { id: string; level: number }[],
+  passives: { id: string; level: number }[],
+  items: { id: string; count: number }[],
+): Loadout {
+  const l: Loadout = new Map();
+  for (const w of weapons) l.set(`weapon:${w.id}`, w.level);
+  for (const p of passives) l.set(`passive:${p.id}`, p.level);
+  for (const i of items) l.set(`item:${i.id}`, i.count);
+  return l;
+}
+
 export function partState(part: Part, loadout: Loadout, catalog: Catalog): PartState {
   const have = loadout.get(part.key);
   if (have === undefined) return "missing";

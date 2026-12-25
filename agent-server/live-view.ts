@@ -1,7 +1,7 @@
 // The game as a live game needs it (LiveView in protocol/view.ts), built by the agent server
 // from the page's snapshot (the game state, its surroundings and the sim forecast) and the game's
 // encyclopedia. Names and descriptions are the game's English; ids and kinds are the game's own.
-import { comboProgress, type Loadout, nameOf, partState, relevantCombos } from "../game/catalog";
+import { comboProgress, loadoutOf, nameOf, partState, relevantCombos } from "../game/catalog";
 import type { Aim, ChoiceOption, DirectionView, LiveView, LoadoutItem } from "../protocol/view";
 import { type Direction, directionOf, DIRECTIONS, TICKS_PER_SECOND } from "../protocol/geometry";
 import type { Snapshot } from "../protocol/snapshot";
@@ -89,18 +89,6 @@ const round = (n: number) => Math.round(n * 10) / 10;
 const GOLD_CHEST_SOURCES = new Set(["boss", "poteto"]);
 // The game charges these two for 1.5 s in its code; they are not in its cfg.activation.seconds.
 const UNLISTED_CHARGE = new Set(["spudForge", "varietyPlace"]);
-
-function loadoutOf(
-  weapons: { id: string; level: number }[],
-  passives: { id: string; level: number }[],
-  items: { id: string; count: number }[],
-): Loadout {
-  const l: Loadout = new Map();
-  for (const w of weapons) l.set(`weapon:${w.id}`, w.level);
-  for (const p of passives) l.set(`passive:${p.id}`, p.level);
-  for (const i of items) l.set(`item:${i.id}`, i.count);
-  return l;
-}
 
 /** A damage source ("enemy:<id>", "boss:<id>" or a ground name such as "Hot oil") in the game's English where it names it. */
 function sourceName(b: Book, source: string): string {

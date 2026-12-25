@@ -4,6 +4,7 @@ import {
   idOf,
   type Key,
   type Loadout,
+  loadoutOf,
   nameOf,
   type Part,
   partner,
@@ -21,18 +22,9 @@ import { clock } from "../clock";
 /** One thing Tibo can do on the open choice: the game's own action, and the words the planner weighs it by. */
 export type Card = { action: ChoiceAction; name: string; notes: string[]; text: string };
 
-/** What Tibo holds, by the game's keys, at the level (or count) held. */
-function heldLoadout(r: World): Loadout {
-  return new Map<Key, number>([
-    ...r.weapons.map((w) => [`weapon:${w.id}`, w.level] as const),
-    ...r.passives.map((p) => [`passive:${p.id}`, p.level] as const),
-    ...r.items.map((i) => [`item:${i.id}`, i.count] as const),
-  ]);
-}
-
 /** Recipes not made yet whose parts are none of them banished: the evolutions this run can still reach. */
 function findable(r: World): Combo[] {
-  const held = heldLoadout(r);
+  const held = loadoutOf(r.weapons, r.passives, r.items);
   const banished = new Set(r.view.tibo.banished);
   return r.book.combos.filter(
     (c) => !held.has(c.result) && c.parts.every((p) => !banished.has(idOf(p.key))),
@@ -49,7 +41,7 @@ function partWords(r: World, p: Part, held: Loadout): string {
 
 /** The evolutions an offered entry Tibo does not hold yet leads to, with the other part each needs. */
 function evolutionsOf(r: World, key: Key): string[] {
-  const held = heldLoadout(r);
+  const held = loadoutOf(r.weapons, r.passives, r.items);
   if (held.has(key)) return [];
   return findable(r)
     .filter((c) => c.parts.some((p) => p.key === key))
@@ -123,16 +115,20 @@ export function cards(r: World): Card[] {
   });
 }
 
+/** What is held of one sort, a line each with its level. */
+const owned = (xs: { name: string; level: number; max: number; description: string }[]) =>
+  xs
+    .map(
+      (x) =>
+        `\n  - ${x.name} ${x.level}/${x.max}${x.description === "" ? "" : `: ${x.description.replace(/\s+/g, " ").trim()}`}`,
+    )
+    .join("") || " none";
+
 /** The choice open now as the picker reads it: what is equipped, what is offered, and the evolutions still to find. */
 function offerBlock(r: World): string {
   const choice = r.view.choice;
   if (choice === undefined) return "No choice is open.";
-  const held = heldLoadout(r);
-  const owned = (
-    label: string,
-    xs: { name: string; level: number; max: number; description: string }[],
-  ) =>
-    `${label}:${xs.map((x) => `\n  - ${x.name} ${x.level}/${x.max}${x.description === "" ? "" : `: ${x.description.replace(/\s+/g, " ").trim()}`}`).join("") || " none"}`;
+  const held = loadoutOf(r.weapons, r.passives, r.items);
   const recipes = findable(r)
     .map((c) => ({ c, have: c.parts.filter((p) => held.has(p.key)).length }))
     .sort((a, z) => z.have - a.have)
@@ -142,7 +138,7 @@ function offerBlock(r: World): string {
     );
   return [
     `Open now: a ${choice.kind}.`,
-    `Equipped:\n${owned(`Weapons (${r.weapons.length} of 6 slots)`, r.weapons)}\n${owned(`Passives (${r.passives.length} of 6 slots)`, r.passives)}\nItems:${r.items.map((i) => `\n  - ${i.name} x${i.count}${i.description === "" ? "" : `: ${i.description}`}`).join("") || " none"}`,
+    `Equipped:\nWeapons (${r.weapons.length} of 6 slots):${owned(r.weapons)}\nPassives (${r.passives.length} of 6 slots):${owned(r.passives)}\nItems:${r.items.map((i) => `\n  - ${i.name} x${i.count}${i.description === "" ? "" : `: ${i.description}`}`).join("") || " none"}`,
     `Offered, each one option to choose:${cards(r)
       .map((c) => `\n  - ${c.text}`)
       .join("")}`,
@@ -155,13 +151,6 @@ export function blocks(r: World, b: Book): Record<BlockName, () => string> {
   const v_ = r.view;
   const t = v_.tibo;
   const w = v_.world;
-  const owned = (xs: { name: string; level: number; max: number; description: string }[]) =>
-    xs
-      .map(
-        (x) =>
-          `\n  - ${x.name} ${x.level}/${x.max}${x.description === "" ? "" : `: ${x.description.replace(/\s+/g, " ").trim()}`}`,
-      )
-      .join("") || " none";
   const hp = pct(r.hp, r.maxHp);
   const v: Record<Exclude<BlockName, "state">, () => string> = {
     time: () => clock(r.time),
